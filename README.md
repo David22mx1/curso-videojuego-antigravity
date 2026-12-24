@@ -1,16 +1,13 @@
-# Curso Google Antigravity
+# Curso de Google Antigravity
 
-Repositorio de trabajo para el curso **Liftoff with Google Antigravity: Build a Video Game with AI** de Google Skills.
+Trabajo de David Carrillo Mazuelas en el curso **Liftoff with Google Antigravity: Build a Video Game with AI** de Google Skills, terminado el 24 de diciembre de 2026.
 
-Curso: https://www.skills.google/course_templates/1685
+## Sesiones
 
-## Plan en tres sesiones
+- `hello-worlds/` — Explorador del sistema solar «Hello, World(s)!», desplegado con Firebase Hosting: https://curso-antigravity-f8bb3.web.app
+- `voyager/` — Videojuego Voyager construido orquestando tres agentes (motor, clasificación y validación) con un `SKILL.md` compartido.
+- `01-hello-world/`, `02-firebase/`, `03-voyager/` — Notas de cada sesión.
 
-- [ ] **Sesión 1 — Arranque** (45-60 min): instalación y primeros pasos con Antigravity, app «Hello, World(s)!». Carpeta: `01-hello-world/`
-- [ ] **Sesión 2 — Firebase**: desplegar la app con Firebase. Carpeta: `02-firebase/`
-- [ ] **Sesión 3 — Voyager**: videojuego construido orquestando agentes en paralelo. Carpeta: `03-voyager/`
+## Insignia
 
-## Notas
-
-- Completar todas las actividades requeridas para conseguir la insignia de Credly.
-- Cada sesión termina con commit de lo hecho y notas en su carpeta.
+Insignia de Credly pendiente de aceptar cuando Google la emita.
