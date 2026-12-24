@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Hola, mundo(s)! — Explorador del Sistema Solar</title>
+  <meta
+    name="description"
+    content="Una aplicación interactiva y sencilla para visitar los ocho planetas del sistema solar con un solo clic."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2305080f'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%23e0cb99' stroke-width='3' transform='rotate(-18 32 32)'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%235ba4e5'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-deep: #05080f;
+      --bg-elevated: rgba(13, 18, 30, 0.62);
+      --text-primary: #f4f1ea;
+      --text-secondary: rgba(244, 241, 234, 0.76);
+      --text-muted: rgba(244, 241, 234, 0.60);
+      --hairline: rgba(244, 241, 234, 0.12);
+      --hairline-strong: rgba(244, 241, 234, 0.24);
+      --planet-accent: #5ba4e5;
+      --planet-glow: rgba(91, 164, 229, 0.22);
+      --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      --font-body: "Inter", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      --radius-pill: 999px;
+      --radius-panel: 20px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    /* Fondo espacial animado */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Halo ambiental sutil que cambia según el planeta visitado */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 28% 50%, var(--planet-glow) 0%, transparent 46%),
+        radial-gradient(circle at 82% 18%, rgba(255, 245, 225, 0.045) 0%, transparent 38%);
+      transition: background 900ms var(--ease-out);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: clamp(20px, 3vw, 36px) clamp(20px, 4vw, 48px) clamp(20px, 3vw, 32px);
+      gap: 24px;
+    }
+
+    /* Cabecera superior */
+    .topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .brand p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .planet-counter {
+      letter-spacing: 0.06em;
+    }
+
+    .keyboard-hint {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    /* Escenario principal */
+    .stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 0.95fr);
+      align-items: center;
+      gap: clamp(24px, 5vw, 72px);
+      min-height: 0;
+    }
+
+    .planet-viewport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 520px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    #planet-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 650ms var(--ease-out), opacity 320ms ease;
+      cursor: grab;
+    }
+
+    #planet-canvas:active {
+      cursor: grabbing;
+    }
+
+    .planet-viewport.is-switching #planet-canvas {
+      opacity: 0;
+      transform: scale(0.86) translateY(12px);
+    }
+
+    /* Información del planeta */
+    .planet-info {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 480px;
+      transition: opacity 320ms ease, transform 480ms var(--ease-out);
+    }
+
+    .planet-info.is-switching {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .info-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .planet-type {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+    }
+
+    .planet-greeting {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5.2vw, 4.1rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      color: var(--text-primary);
+    }
+
+    .planet-description {
+      font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    /* Ficha técnica minimalista */
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 24px;
+      padding: 20px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .fact-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fact-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+    }
+
+    .fact-value {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .curiosity {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .curiosity strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Navegación de planetas */
+    .dock-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .planet-nav {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px;
+      scrollbar-width: none;
+    }
+
+    .planet-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .planet-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(244, 241, 234, 0.045);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition:
+        background-color 220ms var(--ease-out),
+        color 220ms var(--ease-out),
+        border-color 220ms var(--ease-out),
+        transform 180ms var(--ease-out);
+    }
+
+    .planet-btn:hover {
+      background: rgba(244, 241, 234, 0.11);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+
+    .planet-btn:focus-visible,
+    .arrow-btn:focus-visible {
+      outline: 2px solid rgba(244, 241, 234, 0.72);
+      outline-offset: 2px;
+    }
+
+    .planet-btn.is-active {
+      background: var(--text-primary);
+      color: #090d16;
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .planet-btn.is-active .swatch {
+      box-shadow: inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .arrow-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn {
+      appearance: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline-strong);
+      background: rgba(244, 241, 234, 0.05);
+      color: var(--text-primary);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 200ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .arrow-btn:hover {
+      background: rgba(244, 241, 234, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .arrow-btn:active,
+    .planet-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .stage {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        text-align: center;
+      }
+
+      .planet-viewport {
+        max-height: 320px;
+        max-width: 340px;
+      }
+
+      .planet-info {
+        margin: 0 auto;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .facts-grid {
+        width: 100%;
+        text-align: left;
+      }
+
+      .keyboard-hint {
+        display: none;
+      }
+
+      .arrow-group {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .facts-grid {
+        gap: 14px 16px;
+        padding: 16px 0;
+      }
+
+      .planet-btn {
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-glow,
+      #planet-canvas,
+      .planet-info,
+      .planet-btn,
+      .arrow-btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>¡Hola, mundo(s)!</h1>
+        <p>Elige un botón para visitar cualquier planeta del sistema solar</p>
+      </div>
+      <div class="topbar-meta">
+        <span class="keyboard-hint">Usa ← → para viajar</span>
+        <span class="planet-counter" id="planet-counter" aria-live="polite">03 / 08</span>
+      </div>
+    </header>
+
+    <main class="stage" aria-live="polite">
+      <div class="planet-viewport" id="planet-viewport">
+        <canvas
+          id="planet-canvas"
+          width="760"
+          height="760"
+          role="img"
+          aria-label="Representación interactiva de la Tierra"
+        ></canvas>
+      </div>
+
+      <section class="planet-info" id="planet-info">
+        <div class="info-header">
+          <span class="planet-type" id="planet-type">Planeta rocoso · 3.er planeta</span>
+          <h2 class="planet-greeting" id="planet-greeting">¡Hola, Tierra!</h2>
+        </div>
+
+        <p class="planet-description" id="planet-description">
+          Nuestro hogar azul: el único mundo conocido con océanos líquidos en la superficie, una atmósfera rica en oxígeno y vida por todas partes.
+        </p>
+
+        <dl class="facts-grid">
+          <div class="fact-item">
+            <dt class="fact-label">Distancia al Sol</dt>
+            <dd class="fact-value" id="fact-distance">149,6 mill. km</dd>
+          </div>
+          <div class="fact-item">
+            <dt class="fact-label">Temperatura media</dt>
+            <dd class="fact-value" id="fact-temp">15 °C</dd>
+          </div>
+          <div class="fact-item">
+            <dt class="fact-label">Duración del año</dt>
+            <dd class="fact-value" id="fact-year">365 días</dd>
+          </div>
+          <div class="fact-item">
+            <dt class="fact-label">Diámetro</dt>
+            <dd class="fact-value" id="fact-diameter">12.742 km</dd>
+          </div>
+        </dl>
+
+        <p class="curiosity" id="planet-curiosity">
+          <strong>Dato curioso:</strong> La luz del Sol tarda exactamente 8 minutos y 20 segundos en llegar hasta aquí.
+        </p>
+      </section>
+    </main>
+
+    <footer class="dock-wrap">
+      <div class="dock-controls">
+        <nav class="planet-nav" id="planet-nav" aria-label="Planetas del sistema solar"></nav>
+        <div class="arrow-group">
+          <button
+            type="button"
+            class="arrow-btn"
+            id="prev-planet"
+            aria-label="Planeta anterior"
+            title="Planeta anterior (←)"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            class="arrow-btn"
+            id="next-planet"
+            aria-label="Planeta siguiente"
+            title="Planeta siguiente (→)"
+          >
+            →
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const PLANETS = [
+        {
+          id: "mercurio",
+          name: "Mercurio",
+          greeting: "¡Hola, Mercurio!",
+          type: "Planeta rocoso · 1.er planeta",
+          description:
+            "El planeta más pequeño y cercano al Sol. Sin apenas atmósfera para retener el calor, pasa de días abrasadores a noches heladas en su superficie llena de cráteres.",
+          distance: "57,9 mill. km",
+          temp: "167 °C",
+          year: "88 días",
+          diameter: "4.879 km",
+          curiosity: "Un solo día solar en Mercurio dura el doble que todo su año alrededor del Sol.",
+          swatch: "#a8a29a",
+          accent: "#b7afa5",
+          glow: "rgba(183, 175, 165, 0.20)",
+          atmosphere: "rgba(210, 204, 195, 0.12)",
+          radiusRatio: 0.28,
+          tilt: 0.03,
+          spinSpeed: 0.08,
+          style: "mercury"
+        },
+        {
+          id: "venus",
+          name: "Venus",
+          greeting: "¡Hola, Venus!",
+          type: "Planeta rocoso · 2.º planeta",
+          description:
+            "Envuelto en densas nubes doradas de ácido sulfúrico, Venus es el planeta más caliente del sistema solar debido a un efecto invernadero desbocado.",
+          distance: "108,2 mill. km",
+          temp: "464 °C",
+          year: "225 días",
+          diameter: "12.104 km",
+          curiosity: "Gira al revés que la mayoría de los planetas: allí el Sol sale por el oeste y se pone por el este.",
+          swatch: "#d9b882",
+          accent: "#e2c38f",
+          glow: "rgba(226, 195, 143, 0.22)",
+          atmosphere: "rgba(244, 212, 148, 0.24)",
+          radiusRatio: 0.34,
+          tilt: -0.05,
+          spinSpeed: -0.06,
+          style: "venus"
+        },
+        {
+          id: "tierra",
+          name: "Tierra",
+          greeting: "¡Hola, Tierra!",
+          type: "Planeta rocoso · 3.er planeta",
+          description:
+            "Nuestro hogar azul: el único mundo conocido con océanos líquidos en la superficie, una atmósfera rica en oxígeno y vida por todas partes.",
+          distance: "149,6 mill. km",
+          temp: "15 °C",
+          year: "365 días",
+          diameter: "12.742 km",
+          curiosity: "La luz del Sol tarda exactamente 8 minutos y 20 segundos en llegar hasta aquí.",
+          swatch: "#4f9be0",
+          accent: "#5ba4e5",
+          glow: "rgba(91, 164, 229, 0.26)",
+          atmosphere: "rgba(112, 185, 255, 0.34)",
+          radiusRatio: 0.35,
+          tilt: 0.41,
+          spinSpeed: 0.14,
+          style: "earth"
+        },
+        {
+          id: "marte",
+          name: "Marte",
+          greeting: "¡Hola, Marte!",
+          type: "Planeta rocoso · 4.º planeta",
+          description:
+            "Conocido como el planeta rojo por el óxido de hierro de su polvo. Alberga el volcán más grande y el cañón más profundo de todo el sistema solar.",
+          distance: "227,9 mill. km",
+          temp: "-65 °C",
+          year: "687 días",
+          diameter: "6.779 km",
+          curiosity: "El monte Olimpo de Marte mide casi 22 km de altura: más del doble que el monte Everest.",
+          swatch: "#cf6846",
+          accent: "#d9734f",
+          glow: "rgba(217, 115, 79, 0.24)",
+          atmosphere: "rgba(235, 138, 98, 0.20)",
+          radiusRatio: 0.31,
+          tilt: 0.44,
+          spinSpeed: 0.13,
+          style: "mars"
+        },
+        {
+          id: "jupiter",
+          name: "Júpiter",
+          greeting: "¡Hola, Júpiter!",
+          type: "Gigante gaseoso · 5.º planeta",
+          description:
+            "El coloso del vecindario solar. Su atmósfera exhibe bandas de nubes arremolinadas en tonos crema, ocre y terracota, además de la famosa Gran Mancha Roja.",
+          distance: "778,5 mill. km",
+          temp: "-110 °C",
+          year: "11,9 años",
+          diameter: "139.820 km",
+          curiosity: "Júpiter es tan masivo que todos los demás planetas juntos cabrían dentro de él dos veces.",
+          swatch: "#c89b74",
+          accent: "#d8ae87",
+          glow: "rgba(216, 174, 135, 0.22)",
+          atmosphere: "rgba(236, 198, 158, 0.18)",
+          radiusRatio: 0.38,
+          tilt: 0.05,
+          spinSpeed: 0.20,
+          style: "jupiter"
+        },
+        {
+          id: "saturno",
+          name: "Saturno",
+          greeting: "¡Hola, Saturno!",
+          type: "Gigante gaseoso · 6.º planeta",
+          description:
+            "Famoso por su espectacular sistema de anillos formados por miles de millones de fragmentos de hielo y roca que brillan bajo la luz lejana del Sol.",
+          distance: "1.434 mill. km",
+          temp: "-140 °C",
+          year: "29,5 años",
+          diameter: "116.460 km",
+          curiosity: "Es el planeta menos denso del sistema solar: su densidad media es menor que la del agua.",
+          swatch: "#d8c390",
+          accent: "#e0cb99",
+          glow: "rgba(224, 203, 153, 0.21)",
+          atmosphere: "rgba(238, 218, 168, 0.18)",
+          radiusRatio: 0.21,
+          tilt: 0.46,
+          spinSpeed: 0.17,
+          style: "saturn",
+          hasRings: true
+        },
+        {
+          id: "urano",
+          name: "Urano",
+          greeting: "¡Hola, Urano!",
+          type: "Gigante de hielo · 7.º planeta",
+          description:
+            "Un mundo helado de un serenísimo tono cian pálido provocado por el metano de su atmósfera. Tiene anillos oscuros casi invisibles y gira tumbado de lado.",
+          distance: "2.871 mill. km",
+          temp: "-195 °C",
+          year: "84 años",
+          diameter: "50.724 km",
+          curiosity: "Su eje está inclinado 98 grados, así que prácticamente rueda alrededor del Sol.",
+          swatch: "#89d1dc",
+          accent: "#8fd4df",
+          glow: "rgba(143, 212, 223, 0.22)",
+          atmosphere: "rgba(165, 232, 240, 0.26)",
+          radiusRatio: 0.28,
+          tilt: 1.32,
+          spinSpeed: 0.12,
+          style: "uranus",
+          hasThinRing: true
+        },
+        {
+          id: "neptuno",
+          name: "Neptuno",
+          greeting: "¡Hola, Neptuno!",
+          type: "Gigante de hielo · 8.º planeta",
+          description:
+            "El planeta más lejano y ventoso del sistema solar. En sus profundas capas azul cobalto se desatan tormentas con vientos que superan la velocidad del sonido.",
+          distance: "4.495 mill. km",
+          temp: "-200 °C",
+          year: "165 años",
+          diameter: "49.244 km",
+          curiosity: "Fue el primer planeta descubierto mediante cálculos matemáticos antes de ser visto con un telescopio.",
+          swatch: "#3e6cd9",
+          accent: "#4e7be0",
+          glow: "rgba(78, 123, 224, 0.26)",
+          atmosphere: "rgba(104, 152, 255, 0.30)",
+          radiusRatio: 0.33,
+          tilt: 0.49,
+          spinSpeed: 0.15,
+          style: "neptune"
+        }
+      ];
+
+      // Estado inicial: la Tierra
+      let currentIndex = 2;
+      let transitionTimer = null;
+      let rotation = 0.8;
+      let isDragging = false;
+      let lastDragX = 0;
+      let starWarp = 0;
+
+      // Referencias DOM
+      const root = document.documentElement;
+      const starCanvas = document.getElementById("starfield");
+      const starCtx = starCanvas.getContext("2d");
+      const planetCanvas = document.getElementById("planet-canvas");
+      const planetCtx = planetCanvas.getContext("2d");
+      const planetViewport = document.getElementById("planet-viewport");
+      const planetInfo = document.getElementById("planet-info");
+      const planetNav = document.getElementById("planet-nav");
+      const planetCounter = document.getElementById("planet-counter");
+      const planetType = document.getElementById("planet-type");
+      const planetGreeting = document.getElementById("planet-greeting");
+      const planetDescription = document.getElementById("planet-description");
+      const factDistance = document.getElementById("fact-distance");
+      const factTemp = document.getElementById("fact-temp");
+      const factYear = document.getElementById("fact-year");
+      const factDiameter = document.getElementById("fact-diameter");
+      const planetCuriosity = document.getElementById("planet-curiosity");
+      const prevBtn = document.getElementById("prev-planet");
+      const nextBtn = document.getElementById("next-planet");
+
+      // Estrellas de fondo
+      const stars = [];
+      const STAR_COUNT = 190;
+
+      function resizeStarfield() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        starCanvas.width = Math.floor(window.innerWidth * dpr);
+        starCanvas.height = Math.floor(window.innerHeight * dpr);
+        starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        stars.length = 0;
+        for (let i = 0; i < STAR_COUNT; i++) {
+          stars.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            size: Math.random() * 1.6 + 0.35,
+            alpha: Math.random() * 0.65 + 0.25,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.9 + 0.3,
+            warmth: Math.random()
+          });
+        }
+      }
+
+      // Generador determinista para texturas estables
+      function seededNoise(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      // Pre-generación de texturas equirectangulares en canvas fuera de pantalla
+      const textureCache = new Map();
+
+      function getPlanetTexture(style) {
+        if (textureCache.has(style)) return textureCache.get(style);
+
+        const texW = 600;
+        const texH = 300;
+        const c = document.createElement("canvas");
+        c.width = texW;
+        c.height = texH;
+        const ctx = c.getContext("2d");
+
+        if (style === "mercury") {
+          const rand = seededNoise(11);
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#8f8982");
+          g.addColorStop(0.5, "#aaa49b");
+          g.addColorStop(1, "#7c766f");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          // Manchas de basalto
+          for (let i = 0; i < 65; i++) {
+            ctx.fillStyle = rand() > 0.5 ? "rgba(70,65,60,0.22)" : "rgba(215,208,198,0.16)";
+            ctx.beginPath();
+            ctx.ellipse(
+              rand() * texW,
+              rand() * texH,
+              12 + rand() * 34,
+              7 + rand() * 18,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+
+          // Cráteres
+          for (let i = 0; i < 95; i++) {
+            const x = rand() * texW;
+            const y = rand() * texH;
+            const r = 2 + rand() * 11;
+            ctx.fillStyle = "rgba(58, 54, 49, 0.32)";
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(224, 218, 210, 0.28)";
+            ctx.lineWidth = Math.max(0.8, r * 0.14);
+            ctx.beginPath();
+            ctx.arc(x - r * 0.1, y - r * 0.1, r * 0.92, -Math.PI * 0.85, Math.PI * 0.15);
+            ctx.stroke();
+          }
+        } else if (style === "venus") {
+          const rand = seededNoise(22);
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#b8935d");
+          g.addColorStop(0.28, "#dec08a");
+          g.addColorStop(0.55, "#e8cda0");
+          g.addColorStop(0.82, "#cfa870");
+          g.addColorStop(1, "#a7814e");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          // Bandas nubosas suaves
+          for (let i = 0; i < 42; i++) {
+            const y = rand() * texH;
+            const h = 10 + rand() * 26;
+            const alpha = 0.08 + rand() * 0.14;
+            ctx.fillStyle = rand() > 0.45 ? `rgba(255, 240, 206, ${alpha})` : `rgba(148, 102, 48, ${alpha})`;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            for (let x = 0; x <= texW; x += 25) {
+              ctx.lineTo(x, y + Math.sin((x / texW) * Math.PI * 4 + i) * (5 + rand() * 6));
+            }
+            for (let x = texW; x >= 0; x -= 25) {
+              ctx.lineTo(x, y + h + Math.sin((x / texW) * Math.PI * 4 + i + 0.7) * 5);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (style === "earth") {
+          const rand = seededNoise(33);
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#24579b");
+          g.addColorStop(0.5, "#1f61ad");
+          g.addColorStop(1, "#1c4b86");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          // Continentes estilizados
+          const continents = [
+            // América
+            [[95, 78], [135, 62], [165, 86], [148, 118], [122, 134], [116, 152], [150, 168], [162, 202], [138, 242], [124, 212], [118, 168], [98, 138], [84, 105]],
+            // Eurasia + África
+            [[290, 62], [358, 52], [438, 66], [468, 92], [442, 118], [412, 128], [385, 114], [352, 122], [372, 152], [362, 198], [334, 224], [316, 190], [312, 152], [286, 132], [278, 98]],
+            // Oceanía
+            [[482, 178], [526, 172], [542, 198], [516, 214], [486, 204]],
+            // Groenlandia
+            [[206, 38], [244, 34], [252, 54], [220, 62]]
+          ];
+
+          continents.forEach((poly) => {
+            ctx.beginPath();
+            poly.forEach(([px, py], idx) => {
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            const cg = ctx.createLinearGradient(0, 40, 0, 240);
+            cg.addColorStop(0, "#4b8c5a");
+            cg.addColorStop(0.5, "#6a9e5c");
+            cg.addColorStop(0.75, "#b39d69");
+            cg.addColorStop(1, "#4d8252");
+            ctx.fillStyle = cg;
+            ctx.fill();
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "rgba(116, 180, 124, 0.45)";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+          });
+
+          // Casquetes polares
+          ctx.fillStyle = "rgba(240, 246, 252, 0.9)";
+          ctx.fillRect(0, 0, texW, 20);
+          ctx.fillRect(0, texH - 22, texW, 22);
+          for (let i = 0; i < 40; i++) {
+            ctx.beginPath();
+            ctx.ellipse(rand() * texW, 18 + rand() * 8, 14 + rand() * 24, 5 + rand() * 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(rand() * texW, texH - 20 - rand() * 8, 14 + rand() * 24, 5 + rand() * 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Remolinos de nubes
+          for (let i = 0; i < 48; i++) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.14 + rand() * 0.22})`;
+            ctx.beginPath();
+            ctx.ellipse(rand() * texW, 28 + rand() * (texH - 56), 18 + rand() * 44, 3 + rand() * 8, (rand() - 0.5) * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (style === "mars") {
+          const rand = seededNoise(44);
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#b05535");
+          g.addColorStop(0.5, "#cc6842");
+          g.addColorStop(1, "#9a452b");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          // Regiones oscuras basálticas
+          for (let i = 0; i < 46; i++) {
+            ctx.fillStyle = rand() > 0.35 ? "rgba(104, 39, 22, 0.28)" : "rgba(235, 152, 108, 0.22)";
+            ctx.beginPath();
+            ctx.ellipse(rand() * texW, 28 + rand() * (texH - 56), 16 + rand() * 46, 10 + rand() * 22, (rand() - 0.5) * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Valles Marineris estilizado
+          ctx.strokeStyle = "rgba(86, 30, 18, 0.52)";
+          ctx.lineWidth = 4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(210, 156);
+          ctx.quadraticCurveTo(260, 166, 315, 158);
+          ctx.stroke();
+
+          // Pequeños cráteres
+          for (let i = 0; i < 55; i++) {
+            const x = rand() * texW;
+            const y = 30 + rand() * (texH - 60);
+            const r = 1.5 + rand() * 6;
+            ctx.fillStyle = "rgba(84, 30, 18, 0.28)";
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Casquetes polares finos
+          ctx.fillStyle = "rgba(244, 232, 224, 0.78)";
+          ctx.fillRect(0, 0, texW, 13);
+          ctx.fillRect(0, texH - 12, texW, 12);
+        } else if (style === "jupiter") {
+          const bands = [
+            [0, 0.08, "#9b7e63"],
+            [0.08, 0.17, "#c9aa89"],
+            [0.17, 0.24, "#9f6b4c"],
+            [0.24, 0.34, "#e6d2b6"],
+            [0.34, 0.43, "#b97a52"],
+            [0.43, 0.52, "#eddcc4"],
+            [0.52, 0.61, "#c8865c"],
+            [0.61, 0.69, "#9d6243"],
+            [0.69, 0.79, "#e2ceb0"],
+            [0.79, 0.89, "#b78d6a"],
+            [0.89, 1.0, "#8f755d"]
+          ];
+          bands.forEach(([start, end, color]) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, start * texH, texW, (end - start) * texH + 1);
+          });
+
+          const rand = seededNoise(55);
+          for (let i = 0; i < 36; i++) {
+            const y = rand() * texH;
+            ctx.strokeStyle = rand() > 0.5 ? "rgba(255,244,225,0.22)" : "rgba(116,66,40,0.22)";
+            ctx.lineWidth = 2 + rand() * 5;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            for (let x = 0; x <= texW; x += 20) {
+              ctx.lineTo(x, y + Math.sin((x / texW) * Math.PI * 6 + i) * 3.5);
+            }
+            ctx.stroke();
+          }
+
+          // Gran Mancha Roja
+          const gx = 320;
+          const gy = 188;
+          ctx.fillStyle = "#b45238";
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, 34, 18, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#cf6a47";
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, 24, 11, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(244, 214, 182, 0.55)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(gx, gy, 36, 20, -0.06, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (style === "saturn") {
+          const bands = [
+            [0, 0.14, "#b2a178"],
+            [0.14, 0.28, "#d4c190"],
+            [0.28, 0.40, "#e6d6aa"],
+            [0.40, 0.50, "#ccb682"],
+            [0.50, 0.63, "#eadbb2"],
+            [0.63, 0.78, "#cbb47f"],
+            [0.78, 0.90, "#b8a172"],
+            [0.90, 1.0, "#9b8962"]
+          ];
+          bands.forEach(([start, end, color]) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, start * texH, texW, (end - start) * texH + 1);
+          });
+          for (let i = 0; i < 24; i++) {
+            const y = (i / 24) * texH;
+            ctx.fillStyle = i % 2 === 0 ? "rgba(255,248,225,0.08)" : "rgba(130,108,68,0.09)";
+            ctx.fillRect(0, y, texW, 6);
+          }
+        } else if (style === "uranus") {
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#75c0cc");
+          g.addColorStop(0.32, "#9be0ea");
+          g.addColorStop(0.65, "#83cfd9");
+          g.addColorStop(1, "#69b4c2");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          for (let i = 0; i < 16; i++) {
+            ctx.fillStyle = i % 2 === 0 ? "rgba(225, 250, 255, 0.08)" : "rgba(65, 130, 145, 0.06)";
+            ctx.fillRect(0, (i / 16) * texH, texW, 11);
+          }
+        } else if (style === "neptune") {
+          const rand = seededNoise(88);
+          const g = ctx.createLinearGradient(0, 0, 0, texH);
+          g.addColorStop(0, "#24479e");
+          g.addColorStop(0.35, "#3662c9");
+          g.addColorStop(0.65, "#2b52b4");
+          g.addColorStop(1, "#1e3a88");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, texW, texH);
+
+          for (let i = 0; i < 24; i++) {
+            const y = rand() * texH;
+            ctx.fillStyle = rand() > 0.4 ? "rgba(130, 180, 255, 0.16)" : "rgba(18, 34, 92, 0.22)";
+            ctx.fillRect(0, y, texW, 4 + rand() * 9);
+          }
+
+          // Gran Mancha Oscura
+          ctx.fillStyle = "rgba(16, 32, 88, 0.58)";
+          ctx.beginPath();
+          ctx.ellipse(260, 170, 32, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Nubes cirros blancas
+          ctx.strokeStyle = "rgba(218, 238, 255, 0.5)";
+          ctx.lineWidth = 3;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(220, 152);
+          ctx.quadraticCurveTo(255, 146, 290, 154);
+          ctx.stroke();
+        }
+
+        textureCache.set(style, c);
+        return c;
+      }
+
+      function drawRings(ctx, cx, cy, r, tilt, isFront, isThin) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tilt);
+        ctx.scale(1, isThin ? 0.16 : 0.29);
+
+        const startAngle = isFront ? 0 : Math.PI;
+        const endAngle = isFront ? Math.PI : Math.PI * 2;
+
+        if (isThin) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.62, startAngle, endAngle);
+          ctx.strokeStyle = "rgba(198, 236, 242, 0.26)";
+          ctx.lineWidth = r * 0.08;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.48, startAngle, endAngle);
+          ctx.strokeStyle = "rgba(198, 236, 242, 0.15)";
+          ctx.lineWidth = r * 0.04;
+          ctx.stroke();
+        } else {
+          const rings = [
+            { radius: 2.08, width: 0.20, color: "rgba(196, 178, 138, 0.42)" },
+            { radius: 1.84, width: 0.10, color: "rgba(110, 96, 70, 0.12)" }, // División de Cassini
+            { radius: 1.64, width: 0.28, color: "rgba(232, 212, 166, 0.62)" },
+            { radius: 1.38, width: 0.16, color: "rgba(212, 192, 148, 0.34)" }
+          ];
+          rings.forEach((band) => {
+            ctx.beginPath();
+            ctx.arc(0, 0, r * band.radius, startAngle, endAngle);
+            ctx.strokeStyle = band.color;
+            ctx.lineWidth = r * band.width;
+            ctx.stroke();
+          });
+        }
+        ctx.restore();
+      }
+
+      function renderPlanet(planet) {
+        const size = planetCanvas.width;
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size * planet.radiusRatio;
+        const tex = getPlanetTexture(planet.style);
+
+        planetCtx.clearRect(0, 0, size, size);
+
+        // Anillos traseros
+        if (planet.hasRings) {
+          drawRings(planetCtx, cx, cy, r, -0.24, false, false);
+        } else if (planet.hasThinRing) {
+          drawRings(planetCtx, cx, cy, r, 0.92, false, true);
+        }
+
+        // Halo atmosférico sutil
+        const halo = planetCtx.createRadialGradient(cx, cy, r * 0.88, cx, cy, r * 1.24);
+        halo.addColorStop(0, planet.atmosphere);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        planetCtx.fillStyle = halo;
+        planetCtx.beginPath();
+        planetCtx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+        planetCtx.fill();
+
+        // Cuerpo esférico del planeta
+        planetCtx.save();
+        planetCtx.beginPath();
+        planetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        planetCtx.clip();
+
+        planetCtx.translate(cx, cy);
+        planetCtx.rotate(planet.tilt * 0.25);
+
+        const drawW = r * 4;
+        const drawH = r * 2;
+        const normalized = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const offsetX = -(normalized / (Math.PI * 2)) * drawW;
+
+        planetCtx.drawImage(tex, offsetX, -r, drawW, drawH);
+        planetCtx.drawImage(tex, offsetX + drawW, -r, drawW, drawH);
+        planetCtx.drawImage(tex, offsetX - drawW, -r, drawW, drawH);
+
+        planetCtx.restore();
+
+        // Iluminación solar realista + sombra terminadora
+        planetCtx.save();
+        planetCtx.beginPath();
+        planetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        planetCtx.clip();
+
+        // Brillo suave desde arriba a la izquierda
+        const spec = planetCtx.createRadialGradient(cx - r * 0.42, cy - r * 0.34, r * 0.1, cx, cy, r * 1.15);
+        spec.addColorStop(0, "rgba(255, 250, 238, 0.18)");
+        spec.addColorStop(0.52, "rgba(255, 250, 238, 0)");
+        spec.addColorStop(0.76, "rgba(4, 7, 16, 0.46)");
+        spec.addColorStop(1, "rgba(3, 5, 12, 0.88)");
+        planetCtx.fillStyle = spec;
+        planetCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Sombra direccional extra para dar volumen profundo
+        const sideShadow = planetCtx.createLinearGradient(cx - r, cy - r * 0.2, cx + r, cy + r * 0.25);
+        sideShadow.addColorStop(0, "rgba(255, 248, 232, 0.08)");
+        sideShadow.addColorStop(0.42, "rgba(0, 0, 0, 0)");
+        sideShadow.addColorStop(0.82, "rgba(4, 7, 16, 0.58)");
+        sideShadow.addColorStop(1, "rgba(2, 4, 10, 0.82)");
+        planetCtx.fillStyle = sideShadow;
+        planetCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Borde atmosférico fino en el lado iluminado
+        const rim = planetCtx.createRadialGradient(cx - r * 0.18, cy - r * 0.14, r * 0.78, cx, cy, r);
+        rim.addColorStop(0, "rgba(255, 255, 255, 0)");
+        rim.addColorStop(0.92, planet.atmosphere);
+        rim.addColorStop(1, "rgba(255, 255, 255, 0.06)");
+        planetCtx.fillStyle = rim;
+        planetCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        planetCtx.restore();
+
+        // Anillos frontales
+        if (planet.hasRings) {
+          drawRings(planetCtx, cx, cy, r, -0.24, true, false);
+        } else if (planet.hasThinRing) {
+          drawRings(planetCtx, cx, cy, r, 0.92, true, true);
+        }
+      }
+
+      // Render de fondo de estrellas
+      function renderStars(timeSec) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        starCtx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.72 + Math.sin(timeSec * s.speed + s.phase) * 0.28;
+          const alpha = s.alpha * twinkle;
+
+          // Leve estela horizontal durante el salto entre planetas
+          if (starWarp > 0.02) {
+            const streak = starWarp * (8 + s.size * 18);
+            starCtx.strokeStyle = `rgba(244, 241, 234, ${Math.min(1, alpha + 0.15)})`;
+            starCtx.lineWidth = s.size * 0.9;
+            starCtx.beginPath();
+            starCtx.moveTo(s.x - streak, s.y);
+            starCtx.lineTo(s.x + streak * 0.4, s.y);
+            starCtx.stroke();
+          } else {
+            starCtx.fillStyle =
+              s.warmth > 0.82
+                ? `rgba(255, 236, 208, ${alpha})`
+                : s.warmth < 0.18
+                  ? `rgba(196, 222, 255, ${alpha})`
+                  : `rgba(244, 241, 234, ${alpha})`;
+            starCtx.beginPath();
+            starCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            starCtx.fill();
+          }
+        }
+      }
+
+      // Construcción de botones
+      function buildNavButtons() {
+        planetNav.innerHTML = "";
+        PLANETS.forEach((planet, index) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "planet-btn";
+          btn.id = `btn-${planet.id}`;
+          btn.dataset.index = String(index);
+          btn.setAttribute("aria-pressed", String(index === currentIndex));
+          btn.innerHTML = `<span class="swatch" style="background:${planet.swatch}"></span><span>${planet.name}</span>`;
+          btn.addEventListener("click", () => visitPlanet(index));
+          planetNav.appendChild(btn);
+        });
+      }
+
+      function applyPlanetContent(planet, index) {
+        root.style.setProperty("--planet-accent", planet.accent);
+        root.style.setProperty("--planet-glow", planet.glow);
+
+        planetCounter.textContent = `${String(index + 1).padStart(2, "0")} / ${String(PLANETS.length).padStart(2, "0")}`;
+        planetType.textContent = planet.type;
+        planetGreeting.textContent = planet.greeting;
+        planetDescription.textContent = planet.description;
+        factDistance.textContent = planet.distance;
+        factTemp.textContent = planet.temp;
+        factYear.textContent = planet.year;
+        factDiameter.textContent = planet.diameter;
+        planetCuriosity.innerHTML = `<strong>Dato curioso:</strong> ${planet.curiosity}`;
+        planetCanvas.setAttribute("aria-label", `Representación interactiva de ${planet.name}`);
+
+        const buttons = planetNav.querySelectorAll(".planet-btn");
+        buttons.forEach((btn, i) => {
+          const active = i === index;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", String(active));
+          if (active) {
+            btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
+      }
+
+      function visitPlanet(index) {
+        const nextIndex = (index + PLANETS.length) % PLANETS.length;
+        if (nextIndex === currentIndex) return;
+
+        currentIndex = nextIndex;
+        starWarp = 1.0;
+
+        planetViewport.classList.add("is-switching");
+        planetInfo.classList.add("is-switching");
+
+        clearTimeout(transitionTimer);
+        transitionTimer = setTimeout(() => {
+          applyPlanetContent(PLANETS[currentIndex], currentIndex);
+          planetViewport.classList.remove("is-switching");
+          planetInfo.classList.remove("is-switching");
+        }, 220);
+      }
+
+      // Controles de arrastre para girar el planeta
+      planetCanvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        lastDragX = e.clientX;
+        planetCanvas.setPointerCapture(e.pointerId);
+      });
+
+      planetCanvas.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastDragX;
+        lastDragX = e.clientX;
+        rotation -= dx * 0.009;
+      });
+
+      planetCanvas.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      planetCanvas.addEventListener("pointercancel", () => {
+        isDragging = false;
+      });
+
+      prevBtn.addEventListener("click", () => visitPlanet(currentIndex - 1));
+      nextBtn.addEventListener("click", () => visitPlanet(currentIndex + 1));
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") visitPlanet(currentIndex - 1);
+        if (e.key === "ArrowRight") visitPlanet(currentIndex + 1);
+      });
+
+      window.addEventListener("resize", resizeStarfield);
+
+      // Bucle de animación
+      let lastTime = performance.now();
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function animate(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (!isDragging && !prefersReducedMotion) {
+          rotation += PLANETS[currentIndex].spinSpeed * dt;
+        }
+        starWarp *= Math.pow(0.03, dt);
+        if (starWarp < 0.005) starWarp = 0;
+
+        renderStars(now / 1000);
+        renderPlanet(PLANETS[currentIndex]);
+        requestAnimationFrame(animate);
+      }
+
+      // Inicialización
+      buildNavButtons();
+      applyPlanetContent(PLANETS[currentIndex], currentIndex);
+      resizeStarfield();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
