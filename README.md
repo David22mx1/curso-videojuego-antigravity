@@ -8,6 +8,8 @@
 
 **Demo en vivo: [curso-antigravity-f8bb3.web.app](https://curso-antigravity-f8bb3.web.app)**
 
+![Pantalla de inicio de Voyager, con la misión de conectar las doce constelaciones del zodiaco](docs/assets/voyager-inicio.png)
+
 Repositorio de mi trabajo en el curso **Liftoff with Google Antigravity: Build a Video Game with AI** de Google Skills, que completé el 24 de diciembre de 2026. Contiene las tres sesiones del curso: una aplicación exploradora del sistema solar, su despliegue con Firebase y un videojuego arcade construido orquestando tres agentes de IA en paralelo.
 
 ## Contenido
@@ -17,6 +19,12 @@ Repositorio de mi trabajo en el curso **Liftoff with Google Antigravity: Build a
 | [`01-hello-world/`](01-hello-world/) | Hello, World(s)! | Explorador interactivo de los ocho planetas del sistema solar en un único `index.html` (HTML, CSS y JavaScript sin dependencias). Versión en español. |
 | [`02-firebase/`](02-firebase/) | Firebase | Despliegue de la aplicación con Firebase Hosting y configuración de Firestore. Es la versión publicada en la demo en vivo. Incluye también una imagen Docker con nginx como vía alternativa de despliegue. |
 | [`03-voyager/`](03-voyager/) | Voyager | Videojuego arcade de exploración espacial: conectar las estrellas de las doce constelaciones del zodiaco contra reloj, con tabla de clasificación persistente en Firestore servida por un backend Flask. |
+
+## Capturas de Voyager
+
+| Nivel 2/12: Tauro | Nivel 7/12: Libra |
+| --- | --- |
+| ![Partida de Voyager en el nivel de Tauro, conectando las estrellas de la constelación](docs/assets/voyager-tauro.png) | ![Partida de Voyager en el nivel de Libra, con la nave avanzando hacia la siguiente estrella](docs/assets/voyager-libra.png) |
 
 ## Qué aprendí
 
