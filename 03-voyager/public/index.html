@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOYAGER - Retro-Future Space Exploration</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="800" height="600"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay active">
+      <div class="terminal-card">
+        <h1 class="arcade-title">VOYAGER</h1>
+        <div class="narrative-box">
+          <p>Astronaut 311-C,</p>
+          <p>As humanity's best pilot, you have been selected for a crucial, top-secret mission: to find extraterrestrial life.</p>
+          <p>To do this, you must pilot your spacecraft between the stars of the 12 Zodiac constellations, as they appear. With each new constellation, you will have less time to connect the points. You must connect all of the constellations within the time limit to discover our intergalactic friends.</p>
+          <p>Use your arrow keys to move the spacecraft. Press SHIFT to speed up and Z to slow down.</p>
+          <p>Good luck, and bon voyage!</p>
+        </div>
+        <button id="start-btn" class="arcade-btn">LAUNCH MISSION</button>
+      </div>
+    </div>
+
+    <!-- Fail Screen Overlay -->
+    <div id="fail-screen" class="overlay">
+      <div class="terminal-card danger">
+        <h1 class="arcade-title danger-text">MISSION FAILED</h1>
+        <div class="narrative-box">
+          <p>You have failed your mission, Astronaut 311-C. Humanity remains alone among the stars. Unless you choose to try again...</p>
+        </div>
+        <div class="score-display">FINAL SCORE: <span id="fail-score-val">0</span></div>
+        <button id="retry-btn" class="arcade-btn danger-btn">TRY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Win Screen Overlay -->
+    <div id="win-screen" class="overlay">
+      <div class="terminal-card success">
+        <h1 class="arcade-title success-text">CONTACT ESTABLISHED</h1>
+        <div class="narrative-box">
+          <p>Hello, traveler. I am Zarg 966-Z. Welcome to Zargaborg!</p>
+          
+          <div class="alien-container">
+            <!-- Creative SVG Alien: Zarg 966-Z -->
+            <svg class="alien-svg" viewBox="0 0 240 220" width="200" height="180" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="biosphereGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#00ffff" stop-opacity="0.35"/>
+                  <stop offset="70%" stop-color="#39ff14" stop-opacity="0.15"/>
+                  <stop offset="100%" stop-color="#051923" stop-opacity="0.8"/>
+                </radialGradient>
+                <linearGradient id="alienSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#39ff14"/>
+                  <stop offset="50%" stop-color="#00f3ff"/>
+                  <stop offset="100%" stop-color="#b026ff"/>
+                </linearGradient>
+                <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+              
+              <!-- Biosphere Glass Dome -->
+              <circle cx="120" cy="110" r="95" fill="url(#biosphereGlow)" stroke="#00f3ff" stroke-width="3" filter="url(#neonGlow)"/>
+              <ellipse cx="90" cy="55" rx="35" ry="12" fill="#ffffff" opacity="0.25" transform="rotate(-20 90 55)"/>
+
+              <!-- Oxygen Bubbles in Biosphere -->
+              <circle cx="60" cy="90" r="4" fill="#00f3ff" opacity="0.6"/>
+              <circle cx="175" cy="80" r="6" fill="#00f3ff" opacity="0.5"/>
+              <circle cx="180" cy="130" r="3" fill="#39ff14" opacity="0.7"/>
+              <circle cx="55" cy="140" r="5" fill="#39ff14" opacity="0.4"/>
+
+              <!-- Alien Body / Torso -->
+              <path d="M 80 180 Q 120 150 160 180 Q 140 205 100 205 Z" fill="#2d004b" stroke="#b026ff" stroke-width="2.5"/>
+              <ellipse cx="120" cy="175" rx="20" ry="10" fill="#00f3ff" opacity="0.8" filter="url(#neonGlow)"/>
+
+              <!-- Waving Tentacles / Arms -->
+              <path d="M 80 170 Q 40 160 45 130 Q 50 110 35 120 Q 25 135 55 180 Z" fill="url(#alienSkin)" stroke="#39ff14" stroke-width="1.5"/>
+              <path d="M 160 170 Q 200 150 195 120 Q 205 105 215 125 Q 210 150 165 185 Z" fill="url(#alienSkin)" stroke="#39ff14" stroke-width="1.5"/>
+
+              <!-- Alien Head -->
+              <ellipse cx="120" cy="115" rx="42" ry="46" fill="url(#alienSkin)" stroke="#39ff14" stroke-width="2"/>
+
+              <!-- Antennas -->
+              <path d="M 100 72 Q 85 40 70 45" fill="none" stroke="#00f3ff" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="70" cy="45" r="7" fill="#ff007f" filter="url(#neonGlow)"/>
+              
+              <path d="M 140 72 Q 155 40 170 45" fill="none" stroke="#00f3ff" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="170" cy="45" r="7" fill="#ff007f" filter="url(#neonGlow)"/>
+
+              <path d="M 120 70 L 120 35" fill="none" stroke="#39ff14" stroke-width="2.5"/>
+              <polygon points="120,22 113,35 127,35" fill="#39ff14" filter="url(#neonGlow)"/>
+
+              <!-- 3 Eyes -->
+              <!-- Left Eye -->
+              <ellipse cx="98" cy="105" rx="10" ry="12" fill="#051923" stroke="#00f3ff" stroke-width="2"/>
+              <circle cx="98" cy="104" r="5" fill="#ff007f"/>
+              <circle cx="96" cy="101" r="2" fill="#ffffff"/>
+
+              <!-- Right Eye -->
+              <ellipse cx="142" cy="105" rx="10" ry="12" fill="#051923" stroke="#00f3ff" stroke-width="2"/>
+              <circle cx="142" cy="104" r="5" fill="#ff007f"/>
+              <circle cx="140" cy="101" r="2" fill="#ffffff"/>
+
+              <!-- Center Forehead Eye -->
+              <ellipse cx="120" cy="90" rx="12" ry="14" fill="#051923" stroke="#39ff14" stroke-width="2"/>
+              <circle cx="120" cy="89" r="6" fill="#00f3ff"/>
+              <circle cx="118" cy="86" r="2.5" fill="#ffffff"/>
+
+              <!-- Friendly Quirky Smile with Little Fangs -->
+              <path d="M 102 132 Q 120 152 138 132" fill="none" stroke="#051923" stroke-width="3" stroke-linecap="round"/>
+              <polygon points="112,135 116,141 114,135" fill="#ffffff"/>
+              <polygon points="126,135 130,141 128,135" fill="#ffffff"/>
+
+              <!-- Rosy Cheek Glows -->
+              <circle cx="90" cy="126" r="6" fill="#ff007f" opacity="0.4"/>
+              <circle cx="150" cy="126" r="6" fill="#ff007f" opacity="0.4"/>
+            </svg>
+          </div>
+
+          <p>I just pumped some fresh oxygen into my biosphere! So come on in, kick your boots off, and tell me all about your travels.</p>
+        </div>
+        <div class="score-display">RECORDED SCORE: <span id="win-score-val">0</span></div>
+        <button id="win-continue-btn" class="arcade-btn success-btn">CONTINUE TO LEADERBOARD</button>
+      </div>
+    </div>
+
+    <!-- Leaderboard Screen Overlay (Placeholder for Agent B integration) -->
+    <div id="leaderboard-screen" class="overlay">
+      <div class="terminal-card">
+        <h1 class="arcade-title">GALACTIC LEADERBOARD</h1>
+        <div id="leaderboard-content" class="narrative-box">
+          <!-- Filled by leaderboard.js -->
+          <p>Connecting to deep space telemetry...</p>
+        </div>
+        <button id="restart-btn" class="arcade-btn">NEW MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="leaderboard.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
