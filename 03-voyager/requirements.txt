@@ -1,3 +1,5 @@
-flask
-gunicorn
-google-cloud-firestore
+# Dependencias del servidor de Voyager (Flask + Firestore).
+# Rangos mínimos verificados en diciembre de 2026.
+flask>=3.0
+gunicorn>=21.2
+google-cloud-firestore>=2.14

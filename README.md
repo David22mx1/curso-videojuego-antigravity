@@ -20,6 +20,8 @@ Repositorio de mi trabajo en el curso **Liftoff with Google Antigravity: Build a
 | [`02-firebase/`](02-firebase/) | Firebase | Despliegue de la aplicación con Firebase Hosting y configuración de Firestore. Es la versión publicada en la demo en vivo. Incluye también una imagen Docker con nginx como vía alternativa de despliegue. |
 | [`03-voyager/`](03-voyager/) | Voyager | Videojuego arcade de exploración espacial: conectar las estrellas de las doce constelaciones del zodiaco contra reloj, con tabla de clasificación persistente en Firestore servida por un backend Flask. |
 
+> **Por qué conviven dos versiones de Hello, World(s)!:** la de `01-hello-world/` es la versión de la primera sesión, en español y sin dependencias, tal como se construyó; la de `02-firebase/` es la versión desplegada, adaptada para Firebase Hosting. Mantener ambas documenta el proceso completo —construcción y despliegue— en lugar de quedarse solo con el resultado final.
+
 ## Capturas de Voyager
 
 | Nivel 2/12: Tauro | Nivel 7/12: Libra |
@@ -81,4 +83,4 @@ Código publicado bajo licencia [MIT](LICENSE). El planteamiento de las sesiones
 
 ---
 
-David Carrillo Mazuelas · 2026
+David Carrillo Mazuelas · 2026 · [github.com/David22mx1](https://github.com/David22mx1)
